@@ -1,0 +1,30 @@
+<?php
+
+return [
+    'after_or_equal' => 'El campo :attribute debe ser una fecha posterior o igual a :date.',
+    'array' => 'El campo :attribute debe ser una lista.',
+    'between' => ['numeric' => 'El campo :attribute debe estar entre :min y :max.'],
+    'confirmed' => 'La confirmación de :attribute no coincide.',
+    'date' => 'El campo :attribute no es una fecha válida.',
+    'email' => 'El campo :attribute debe ser un correo válido.',
+    'exists' => 'El valor seleccionado en :attribute no es válido.',
+    'in' => 'El valor seleccionado en :attribute no es válido.',
+    'integer' => 'El campo :attribute debe ser un número entero.',
+    'max' => ['numeric' => 'El campo :attribute no debe ser mayor que :max.', 'string' => 'El campo :attribute no debe superar :max caracteres.'],
+    'min' => ['numeric' => 'El campo :attribute debe ser al menos :min.', 'string' => 'El campo :attribute debe tener al menos :min caracteres.'],
+    'numeric' => 'El campo :attribute debe ser numérico.',
+    'required' => 'El campo :attribute es obligatorio.',
+    'required_with' => 'El campo :attribute es obligatorio cuando se indica :values.',
+    'string' => 'El campo :attribute debe ser texto.',
+    'unique' => 'El valor de :attribute ya está registrado.',
+    'attributes' => [
+        'code' => 'código', 'name' => 'nombre', 'description' => 'descripción', 'email' => 'correo',
+        'first_name' => 'nombres', 'last_name' => 'apellidos', 'password' => 'contraseña',
+        'birth_date' => 'fecha de nacimiento', 'role_id' => 'rol', 'start_date' => 'fecha de inicio',
+        'end_date' => 'fecha de fin', 'start_at' => 'inicio', 'end_at' => 'fin', 'price' => 'precio',
+        'season_id' => 'temporada', 'category_id' => 'categoría', 'zone_id' => 'zona', 'type' => 'tipo',
+        'partner_id' => 'aliado', 'title' => 'título', 'rating' => 'calificación', 'weight' => 'peso',
+        'rules' => 'reglas', 'rules.*.min_weight' => 'peso mínimo', 'rules.*.min_checkins' => 'check-ins mínimos',
+        'rules.*.preference_id' => 'preferencia de la regla',
+    ],
+];

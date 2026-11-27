@@ -1,0 +1,17 @@
+@import 'tailwindcss';
+
+@source '../**/*.blade.php';
+@source '../**/*.jsx';
+
+@theme {
+    --font-sans: 'Segoe UI', system-ui, -apple-system, Roboto, 'Helvetica Neue', Arial, sans-serif;
+    --color-brand-50: #eef4ff;
+    --color-brand-100: #dbe7fe;
+    --color-brand-500: #2f6fed;
+    --color-brand-600: #1f5fdb;
+    --color-brand-700: #1a4fb8;
+}
+
+body {
+    @apply bg-slate-100 text-slate-800;
+}
