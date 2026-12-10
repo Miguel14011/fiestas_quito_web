@@ -22,8 +22,8 @@ class EventBoardController extends Controller
 
         $events = $season
             ? Event::where('season_id', $season->id)
-                ->when($filters['category'] ?? null, fn ($q, $c) => $q->where('category_id', $c))
-                ->when($filters['zone'] ?? null, fn ($q, $z) => $q->where('zone_id', $z))
+                ->when($filters['category'] ?? null, fn ($q, $c) => $q->where('category_id', (int) $c))
+                ->when($filters['zone'] ?? null, fn ($q, $z) => $q->where('zone_id', (int) $z))
                 ->with(['category', 'zone', 'tags'])
                 ->withCount('checkins')
                 ->withAvg('ratings', 'rating')

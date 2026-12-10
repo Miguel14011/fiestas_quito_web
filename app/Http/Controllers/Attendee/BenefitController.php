@@ -36,23 +36,11 @@ class BenefitController extends Controller
                 'status' => $ub->status->value,
                 'granted_at' => $ub->granted_at->format('d/m/Y'),
                 'redeemed_at' => $ub->redeemed_at?->format('d/m/Y H:i'),
-                'code' => $ub->status === BenefitStatus::CANJEADO ? $ub->redeem_code : null,
+                // El código se muestra para presentarlo en el local; el canje lo confirma el administrador.
+                'code' => $ub->status === BenefitStatus::VENCIDO ? null : $ub->redeem_code,
                 'rules' => $ub->benefit->rules->map->describe(),
             ]);
 
         return Inertia::render('Attendee/Benefits', ['benefits' => $items]);
-    }
-
-    public function redeem(Request $request, UserBenefit $userBenefit)
-    {
-        abort_unless($userBenefit->user_id === $request->user()->id, 403);
-
-        if ($userBenefit->status !== BenefitStatus::DISPONIBLE) {
-            return back()->with('error', 'Este beneficio ya no está disponible.');
-        }
-
-        $userBenefit->redeem();
-
-        return back()->with('success', "Beneficio canjeado. Presenta el código {$userBenefit->redeem_code} en el local del aliado.");
     }
 }

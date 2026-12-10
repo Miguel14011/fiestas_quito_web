@@ -6,10 +6,14 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Carbon;
 
 class Event extends Model
 {
     public $timestamps = false;
+
+    /** El código de check-in solo lo ven el organizador y el admin. */
+    protected $hidden = ['checkin_code'];
 
     protected $fillable = [
         'code', 'title', 'description', 'start_at', 'end_at', 'price',
@@ -87,6 +91,45 @@ class Event extends Model
     public function isFinished(): bool
     {
         return $this->end_at->isPast();
+    }
+
+    // ---------------------------------------------------------------- check-in
+
+    /** Minutos antes del inicio en que ya se permite el check-in. */
+    public const CHECKIN_EARLY_MINUTES = 60;
+
+    protected static function booted(): void
+    {
+        static::creating(function (Event $event) {
+            $event->checkin_code ??= self::newCheckinCode();
+        });
+    }
+
+    /** Código de 6 caracteres sin letras/números ambiguos (0/O, 1/I/L). */
+    public static function newCheckinCode(): string
+    {
+        $alphabet = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+        $code = '';
+        for ($i = 0; $i < 6; $i++) {
+            $code .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+        }
+
+        return $code;
+    }
+
+    /** El check-in solo se permite mientras el evento ocurre (desde 1 h antes del inicio hasta el fin). */
+    public function isCheckinOpen(?Carbon $at = null): bool
+    {
+        $at ??= now();
+
+        return $at->greaterThanOrEqualTo($this->start_at->copy()->subMinutes(self::CHECKIN_EARLY_MINUTES))
+            && $at->lessThanOrEqualTo($this->end_at);
+    }
+
+    public function checkinCodeMatches(?string $code): bool
+    {
+        return $code !== null && $this->checkin_code !== null
+            && hash_equals(strtoupper($this->checkin_code), strtoupper(trim($code)));
     }
 
     public function countCheckins(): int

@@ -47,7 +47,11 @@ DB_USERNAME=root
 DB_PASSWORD=
 ```
 
-**Pruebas:** `php artisan test` (13 pruebas: fórmulas del Core, reglas de beneficios, permisos y flujo HTTP).
+**Pruebas:** `php artisan test` (18 pruebas: fórmulas del Core, reglas de beneficios, permisos, check-in, canje y flujo HTTP).
+Las pruebas HTTP fijan la fecha dentro de "Fiestas de Quito", así que no dependen del día en que se ejecutan.
+
+> Si el proyecto está dentro de OneDrive y Laravel dice que `bootstrap/cache` no es escribible, redirige las
+> cachés: `APP_PACKAGES_CACHE` y `APP_SERVICES_CACHE` con una ruta absoluta fuera de OneDrive.
 
 **Vencimiento de beneficios:** `php artisan benefits:expire` (programado a diario en `routes/console.php`;
 además se ejecuta al abrir "Mis beneficios" y el reporte).
@@ -151,7 +155,9 @@ Decisiones:
 * Si asistió a eventos de una categoría pero no calificó ninguno, se asume calificación **neutral 3**.
 * Los datos se cargan en bloque (4 consultas agregadas) y las fórmulas son funciones puras → sin N+1 y fáciles de probar.
 
-Se ejecuta en la primera visita a *Sugerencias* y cada vez que el asistente pulsa **Actualizar**.
+Se ejecuta en la primera visita a *Sugerencias*, cada vez que el asistente pulsa **Actualizar** y, de forma
+automática (`RecommendationEngine::refresh()`), **al guardar sus preferencias y al hacer check-in**, para que
+las sugerencias guardadas no queden desactualizadas. Solo se recalculan temporadas que no han terminado.
 Haciendo clic sobre el puntaje se ve el desglose del cálculo.
 
 **Ejemplo verificado (María, Fiestas de Quito, "Feria de comida quiteña")**
@@ -163,11 +169,23 @@ H = 2/6 × 4.5/5 = 0.30; Pop = 0.80 → **puntaje = 0.3478 + 0.09 + 0.16 = 0.597
 * `evaluate(User, Season)`: toma los beneficios de la temporada que el usuario **no posee**; para cada uno
   evalúa **todas** sus reglas (`BenefitRule::isSatisfiedBy`: peso ≥ mínimo en la preferencia exigida y
   check-ins en la temporada ≥ mínimo) y, si cumple, crea `user_benefits` con estado `DISPONIBLE` y un código de canje.
-* `UserBenefit::redeem()`: `DISPONIBLE → CANJEADO`.
+* `UserBenefit::redeem()`: `DISPONIBLE → CANJEADO`. **Solo lo ejecuta el administrador** en `/admin/canjes`:
+  el asistente ve su código (`FQL-XXXXXXXX`) en "Mis beneficios", lo presenta en el local del aliado y el admin
+  lo busca y confirma. El asistente no puede marcar un beneficio como canjeado.
 * `expireBenefits(Season)`: al terminar la temporada, `DISPONIBLE → VENCIDO`.
 
 Se dispara **después de cada check-in** (diagrama de actividades) y al **consultar "Mis beneficios"**
 (caso de uso «include» Evaluar reglas).
+
+### 4.2.1 Check-in verificado
+
+Como los beneficios dependen de los check-ins, el check-in exige presencia real:
+
+* Solo se acepta **mientras el evento ocurre**: desde 1 h antes del inicio (`Event::CHECKIN_EARLY_MINUTES`) hasta el fin.
+* El asistente debe ingresar el **código de check-in** del evento (6 caracteres, `events.checkin_code`). Se genera
+  solo al crear el evento; el organizador y el admin lo ven en la columna "Código check-in" de `/eventos` y lo
+  muestran en el lugar. El asistente nunca lo recibe en sus pantallas.
+* No se puede agendar un evento que ya terminó.
 
 ### 4.3 Reporte de beneficios
 
@@ -185,9 +203,32 @@ muestra otorgados, canjeados, disponibles, vencidos y % de canje.
 | | `/beneficios` | Mis beneficios (Fig. 3) — Core |
 | | `/cartelera` | Cartelera de la temporada activa con filtros por categoría y zona |
 | | `/historial` | Agenda, asistencias y calificaciones |
-| Organizador | `/eventos` | Mis eventos (CRUD, check-ins y calificación promedio) |
+| Organizador | `/eventos` | Mis eventos (CRUD, código de check-in, check-ins y calificación promedio) |
 | Administrador | `/admin/reporte` | Reporte de beneficios (Fig. 4) |
 | | `/admin/beneficios` | Beneficios y sus reglas |
+| | `/admin/canjes` | Validar canje: buscar el código del asistente y confirmarlo |
 | | `/admin/usuarios`, `/admin/temporadas`, `/admin/categorias`, `/admin/zonas`, `/admin/preferencias`, `/admin/aliados`, `/eventos` | Gestión de recursos |
 
-Fuera del alcance (según el análisis): concurso "Quiteña bonita", pagos y validación del canje en los locales.
+Al crear o editar un evento, el admin solo puede asignar como organizador a usuarios con rol `ORGANIZADOR`.
+
+Fuera del alcance (según el análisis): concurso "Quiteña bonita" y pagos.
+
+---
+
+## 6. Despliegue en Render
+
+El repositorio incluye `Dockerfile`, `docker/entrypoint.sh` y `render.yaml` (Blueprint).
+
+1. Sube los cambios a GitHub.
+2. En Render: **New → Blueprint**, elige este repositorio y confirma. Se crean:
+   * `fiestas-quito-db`: PostgreSQL (plan free; **Render la elimina a los 30 días** si no pasas a un plan pago).
+   * `fiestas-quito-live`: servicio web Docker (PHP 8.3 + Apache) con `APP_KEY` generada por Render.
+3. En cada arranque el contenedor cachea configuración y rutas, ejecuta `migrate --force` y, **solo si la base
+   está vacía**, siembra los datos de demostración (`SEED_DEMO_DATA=true`; ponlo en `false` para empezar sin datos).
+4. La URL pública es la que muestra Render (`https://fiestas-quito-live.onrender.com` o similar). Health check: `/up`.
+
+Notas:
+* El plan free del servicio web se duerme tras 15 min sin tráfico; la primera visita tarda ~1 min.
+* No hace falta cron: los beneficios vencen al arrancar y al abrir "Mis beneficios" o el reporte.
+* El check-in exige que el evento esté en curso. Para una demo, crea como organizador un evento que empiece
+  ahora y usa el código que aparece en "Mis eventos".

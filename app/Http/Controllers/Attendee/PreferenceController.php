@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Attendee;
 
 use App\Http\Controllers\Controller;
 use App\Models\Preference;
+use App\Services\Core\RecommendationEngine;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
@@ -26,7 +27,7 @@ class PreferenceController extends Controller
         ]);
     }
 
-    public function update(Request $request)
+    public function update(Request $request, RecommendationEngine $engine)
     {
         $data = $request->validate([
             'weights' => ['array'],
@@ -49,6 +50,9 @@ class PreferenceController extends Controller
             }
         });
 
-        return redirect('/preferencias')->with('success', 'Preferencias guardadas. Actualiza tus sugerencias para verlas reflejadas.');
+        // Las sugerencias guardadas se recalculan con las nuevas preferencias.
+        $engine->refresh($user);
+
+        return redirect('/preferencias')->with('success', 'Preferencias guardadas. Tus sugerencias se actualizaron.');
     }
 }

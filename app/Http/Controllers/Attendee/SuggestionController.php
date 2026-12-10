@@ -65,7 +65,7 @@ class SuggestionController extends Controller
     /** Botón "Actualizar": vuelve a ejecutar el motor. */
     public function generate(Request $request)
     {
-        $season = Season::findOrFail($request->input('season_id'));
+        $season = Season::findOrFail((int) $request->input('season_id'));
         $created = $this->engine->generate($request->user(), $season);
 
         return redirect("/sugerencias?season={$season->id}")

@@ -13,6 +13,9 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Render (y otros PaaS) terminan HTTPS en un proxy: confiar en sus cabeceras
+        // X-Forwarded-* para que las URLs y los assets se generen con https.
+        $middleware->trustProxies(at: '*');
         $middleware->web(append: [HandleInertiaRequests::class]);
         $middleware->alias(['role' => EnsureRole::class]);
         $middleware->redirectGuestsTo('/login');

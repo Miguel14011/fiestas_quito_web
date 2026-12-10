@@ -101,6 +101,28 @@ class RecommendationEngine
         });
     }
 
+    /**
+     * Recalcula las sugerencias que el usuario ya tiene guardadas (y las de la
+     * temporada activa) para que reflejen sus preferencias e historial actuales.
+     * Las temporadas terminadas no se tocan.
+     *
+     * @return int cantidad de temporadas recalculadas
+     */
+    public function refresh(User $user): int
+    {
+        $seasonIds = $user->recommendations()->distinct()->pluck('season_id');
+        if ($active = Season::active()) {
+            $seasonIds->push($active->id);
+        }
+
+        $seasons = Season::whereIn('id', $seasonIds->unique())->get()
+            ->reject(fn (Season $season) => $season->hasEnded());
+
+        $seasons->each(fn (Season $season) => $this->generate($user, $season));
+
+        return $seasons->count();
+    }
+
     // =================================================================== fórmulas
 
     /**

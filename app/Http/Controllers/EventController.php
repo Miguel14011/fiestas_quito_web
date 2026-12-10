@@ -7,6 +7,7 @@ use App\Http\Controllers\Admin\CatalogController;
 use App\Models\Category;
 use App\Models\Event;
 use App\Models\Preference;
+use App\Models\Role;
 use App\Models\Season;
 use App\Models\User;
 use App\Models\Zone;
@@ -40,7 +41,7 @@ class EventController extends CatalogController
     {
         return [
             'code' => 'Código', 'title' => 'Evento', 'season' => 'Temporada', 'category' => 'Categoría',
-            'zone' => 'Zona', 'start' => 'Inicio', 'tags' => 'Etiquetas',
+            'zone' => 'Zona', 'start' => 'Inicio', 'tags' => 'Etiquetas', 'checkin_code' => 'Código check-in',
             ...($this->isAdmin() ? ['organizer' => 'Organizador'] : []),
             'checkins' => 'Check-ins', 'rating' => 'Calif. prom.',
         ];
@@ -60,7 +61,7 @@ class EventController extends CatalogController
             self::f('category_id', 'Categoría', 'select', true, self::options(Category::orderBy('name')->get())),
             self::f('zone_id', 'Zona', 'select', true, self::options(Zone::orderBy('name')->get())),
             ...($this->isAdmin() ? [self::f('organizer_id', 'Organizador', 'select', true,
-                User::whereHas('role', fn ($q) => $q->where('code', 'ORGANIZADOR'))->get()
+                User::whereHas('role', fn ($q) => $q->where('code', RoleCode::ORGANIZADOR->value))->get()
                     ->map(fn ($u) => ['value' => $u->id, 'label' => $u->fullName()])->all())] : []),
             self::f('tags', 'Etiquetas (la categoría y la zona se agregan automáticamente)', 'multiselect', false,
                 $tags->map(fn ($p) => ['value' => $p->id, 'label' => "{$p->name} · {$p->type->label()}"])->all()),
@@ -83,6 +84,7 @@ class EventController extends CatalogController
             'category' => $e->category->name, 'zone' => $e->zone->name,
             'start' => $e->start_at->format('d/m/Y H:i'),
             'tags' => $e->tags->pluck('name')->implode(', '),
+            'checkin_code' => $e->checkin_code,
             'organizer' => $e->organizer->fullName(),
             'checkins' => $e->checkins_count,
             'rating' => $e->ratings_avg_rating ? number_format((float) $e->ratings_avg_rating, 1) : '—',
@@ -112,7 +114,10 @@ class EventController extends CatalogController
             'season_id' => ['required', 'exists:seasons,id'],
             'category_id' => ['required', 'exists:categories,id'],
             'zone_id' => ['required', 'exists:zones,id'],
-            'organizer_id' => [$this->isAdmin() ? 'required' : 'nullable', 'exists:users,id'],
+            // El organizador asignado debe tener el rol ORGANIZADOR (no un asistente ni un admin).
+            'organizer_id' => [$this->isAdmin() ? 'required' : 'nullable', Rule::exists('users', 'id')->where(
+                fn ($q) => $q->whereIn('role_id', Role::where('code', RoleCode::ORGANIZADOR->value)->select('id'))
+            )],
             'tags' => ['array'],
             'tags.*' => ['integer', 'exists:preferences,id'],
         ];

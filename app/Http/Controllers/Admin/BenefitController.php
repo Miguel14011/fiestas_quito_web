@@ -25,7 +25,7 @@ class BenefitController extends Controller
                 'userBenefits as granted',
                 'userBenefits as redeemed' => fn ($q) => $q->where('status', 'CANJEADO'),
             ])
-            ->when($request->query('season'), fn ($q, $s) => $q->where('season_id', $s))
+            ->when($request->query('season'), fn ($q, $s) => $q->where('season_id', (int) $s))
             ->orderBy('season_id')->orderBy('name')->get();
 
         return Inertia::render('Admin/Benefits', [

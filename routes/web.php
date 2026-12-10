@@ -32,14 +32,14 @@ Route::middleware('auth')->group(function () {
 
         Route::post('/eventos/{event}/agendar', [Attendee\ParticipationController::class, 'schedule']);
         Route::delete('/eventos/{event}/agendar', [Attendee\ParticipationController::class, 'unschedule']);
-        Route::post('/eventos/{event}/checkin', [Attendee\ParticipationController::class, 'checkin']);
+        // Límite de intentos: evita adivinar el código de check-in por fuerza bruta.
+        Route::post('/eventos/{event}/checkin', [Attendee\ParticipationController::class, 'checkin'])->middleware('throttle:10,1');
         Route::post('/eventos/{event}/calificar', [Attendee\ParticipationController::class, 'rate']);
 
         Route::get('/historial', [Attendee\HistoryController::class, 'index']);
 
         // Core: beneficios
         Route::get('/beneficios', [Attendee\BenefitController::class, 'index']);
-        Route::post('/beneficios/{userBenefit}/canjear', [Attendee\BenefitController::class, 'redeem']);
     });
 
     // ------------------------------------------------------------ organizador y administrador
@@ -73,5 +73,9 @@ Route::middleware('auth')->group(function () {
         Route::delete('/beneficios/{benefit}', [Admin\BenefitController::class, 'destroy']);
 
         Route::get('/reporte', [Admin\ReportController::class, 'index']);
+
+        // Canje de beneficios: solo el administrador lo confirma con el código del asistente.
+        Route::get('/canjes', [Admin\RedemptionController::class, 'index']);
+        Route::post('/canjes/{userBenefit}', [Admin\RedemptionController::class, 'redeem']);
     });
 });

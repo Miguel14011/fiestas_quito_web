@@ -28,6 +28,9 @@ final class EventPresenter
             'in_agenda' => in_array($e->id, $agenda),
             'checked_in' => in_array($e->id, $checkins),
             'my_rating' => $ratings[$e->id] ?? null,
+            'finished' => $e->isFinished(),
+            'checkin_open' => $e->isCheckinOpen(),
+            'checkin_opens_at' => $e->start_at->copy()->subMinutes(Event::CHECKIN_EARLY_MINUTES)->format('d/m/Y H:i'),
         ];
     }
 }

@@ -16,6 +16,7 @@ const menus = {
         ['Catálogos', '/admin/temporadas', ['/admin/temporadas', '/admin/categorias', '/admin/zonas', '/admin/preferencias']],
         ['Aliados', '/admin/aliados'],
         ['Beneficios', '/admin/beneficios'],
+        ['Canjes', '/admin/canjes'],
         ['Reportes', '/admin/reporte'],
     ],
 };
